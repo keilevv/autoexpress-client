@@ -1,44 +1,50 @@
-/* Helpers*/
 import { useEffect, useState, useCallback } from "react";
 import _debounce from "lodash/debounce";
 import dayjs from "dayjs";
-import Logo from "../../../assets/images/autoexpresslogo.png";
-/* Components */
-import { Form, Input, Popover, DatePicker, Select } from "antd";
+import { Form, Input, Popover, DatePicker, Select, Row, Col, Divider } from "antd";
 import { InfoCircleOutlined } from "@ant-design/icons";
-import RegisteredMarkIcon from "../../../assets/icons/svg/RegisteredMarkIcon";
-/* Hooks */
 import useCars from "../../../hooks/useCars";
-import useViewport from "../../../hooks/useViewport";
+import { useSelector } from "react-redux";
+import clientsService from "../../../services/clients";
 
-/**
- * @param {{ setIsChanged?: () => void,
- * setForm: () => void,
- * showFullForm: boolean,
- * client?: any,
- * car: any,
- * current: number,
- * isCarDetails?: boolean,
- * isEditing?: boolean
- * }} props
- */
 function CarForm({
   setForm,
   setIsChanged,
-  showFullForm,
-  client,
+  showFullForm = true,
   car,
-  current,
-  isCarDetails = false,
+  current = 1,
   isEditing = true,
+  preselectedClientId = null,
 }) {
-  const { isMobileScreen } = useViewport();
   const [brand, setBrand] = useState("");
-  const [disableModels, setDisableModels] = useState(false);
+  const [disableModels, setDisableModels] = useState(true);
   const { getCarsApi, carBrands, loading, carModels } = useCars();
   const [model, setModel] = useState("");
   const [form] = Form.useForm();
-  const [vinValue, setVinValue] = useState("");
+  const token = useSelector(
+    (state) =>
+      state.auth?.accessToken ||
+      state.auth?.user?.accessToken ||
+      state.auth?.token ||
+      localStorage.getItem("token")
+  );
+  const [clientOptions, setClientOptions] = useState([]);
+  const [loadingClients, setLoadingClients] = useState(false);
+
+  const fetchClients = async (search = "") => {
+    if (!token) return;
+    setLoadingClients(true);
+    try {
+      const filter = search ? `&search=${encodeURIComponent(search)}` : "";
+      const res = await clientsService.getClients(token, 1, 25, filter);
+      setClientOptions(res.data?.results || []);
+    } catch {
+      // silent
+    } finally {
+      setLoadingClients(false);
+    }
+  };
+  const debouncedClientSearch = useCallback(_debounce(fetchClients, 300), [token]);
 
   useEffect(() => {
     if (current === 1 && showFullForm) {
@@ -47,325 +53,264 @@ function CarForm({
   }, [current, showFullForm]);
 
   useEffect(() => {
-    setForm(form);
-  }, [form]);
+    if (setForm) setForm(form);
+  }, [form, setForm]);
 
   useEffect(() => {
     getCarsApi("", brand);
-    if (brand.length) {
-      setDisableModels(false);
-    } else {
-      setDisableModels(true);
-    }
+    setDisableModels(!brand?.length);
   }, [brand]);
 
   useEffect(() => {
-    if (brand && brand.length) {
-      form.setFieldValue("brand", brand);
-    }
-    if (model && model.length) {
-      form.setFieldValue("model", model);
-    }
-  }, [brand, model]);
+    if (brand?.length) form.setFieldValue("brand", brand);
+    if (model?.length) form.setFieldValue("model", model);
+  }, [brand, model, form]);
 
-  const validateCarPlate = async (rule, value) => {
+  const validateCarPlate = async (_, value) => {
     const carPlateRegex = /^[a-zA-Z]{3}\d{3}$/;
-
-    if (!value || carPlateRegex.test(value)) {
-      return Promise.resolve();
-    }
-
-    return Promise.reject(
-      "Please enter a string with 3 letters followed by 3 numbers."
-    );
-  };
-  const validateVin = async (rule, value) => {
-    const carVinRegex = /^(?=.*[0-9])(?=.*[A-z])[0-9A-z-]{16}$/;
-
-    if (!value || carVinRegex.test(value)) {
-      return Promise.resolve();
-    }
-
-    return Promise.reject(
-      "Please enter a string with 3 letters followed by 3 numbers."
-    );
+    if (!value || carPlateRegex.test(value.trim())) return Promise.resolve();
+    return Promise.reject("Ingresa una placa válida (3 letras seguidas de 3 números, ej. ABC123).");
   };
 
-  function handleDebounceFn(inputValue, brand) {
-    getCarsApi(inputValue, brand);
-  }
+  const handleDebounceFn = (inputValue, selectedBrand) => {
+    getCarsApi(inputValue, selectedBrand);
+  };
   const debounceFn = useCallback(_debounce(handleDebounceFn, 300), []);
 
-  const vinExplainContent = (
-    <p className="vin-explain-content">
-      Esta información se encuentra en la cara frontal de su licencia de
-      transito.
-    </p>
-  );
-
-  const handlePrefill = (car) => {
+  useEffect(() => {
     if (car) {
-      const { plate, vin, brand, model, year, color } = car;
-      setVinValue(vin);
       form.setFieldsValue({
-        plate,
-        vin: vin,
-        brand,
-        model,
-        year: dayjs(year),
-        color,
+        plate: car.plate,
+        vin: car.vin,
+        brand: car.brand,
+        model: car.model,
+        year: car.year ? dayjs(String(car.year)) : undefined,
+        color: car.color,
+        trim: car.trim,
+        bodyType: car.bodyType,
+        paintCode: car.paintCode,
+        paintFinish: car.paintFinish,
+        engineType: car.engineType,
+        transmission: car.transmission,
+        equipmentNotes: car.equipmentNotes,
       });
     } else {
-      setVinValue("");
       form.resetFields();
     }
-  };
+  }, [car, isEditing, form]);
 
+  // Preselect client if passed via URL
   useEffect(() => {
-    handlePrefill(car);
-  }, [car, isEditing]);
-
-  const renderContent = () => {
-    if (showFullForm) {
-      return (
-        <Form
-          onFieldsChange={() => {
-            setIsChanged && setIsChanged(true);
-          }}
-          form={form}
-          layout="vertical"
-          name="car"
-          labelCol={{
-            span: 30,
-          }}
-          style={{
-            maxWidth: 700,
-          }}
-          initialValues={{
-            remember: true,
-          }}
-          autoComplete="off"
-        >
-          <div className="p-4">
-            <p className="ext text-xl text-red-700 mb-4">
-              {!isCarDetails
-                ? "Ingrese la información de su vehículo"
-                : "Información del vehículo"}
-            </p>
-            <div className="space-y-4">
-              <Form.Item
-                label="Placa"
-                name="plate"
-                rules={[
-                  {
-                    validator: validateCarPlate,
-                    message: "Por favor ingrese una placa válida",
-                  },
-                  {
-                    required: true,
-                    message: "Por favor ingrese su placa",
-                  },
-                ]}
-              >
-                <Input
-                  allowClear
-                  maxLength={6}
-                  className="uppercase-input"
-                  style={{ textTransform: "uppercase" }}
-                  disabled={!isEditing && car ? true : false}
-                />
-              </Form.Item>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                <Form.Item
-                  className="w-full"
-                  label="Marca"
-                  name="brand"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Por favor ingrese la marca",
-                    },
-                  ]}
-                >
-                  <Select
-                    disabled={!isEditing && car ? true : false}
-                    value={brand}
-                    allowClear
-                    loading={loading}
-                    showSearch
-                    options={carBrands}
-                    style={{ width: "100%" }}
-                    onSearch={(value) => {
-                      if (value) {
-                        setBrand(value);
-                      }
-
-                      form.resetFields(["model"]);
-                    }}
-                    onChange={(value) => {
-                      if (value.length) {
-                        setBrand(value);
-                        form.resetFields(["model"]);
-                      }
-                    }}
-                    onDeselect={() => {
-                      setBrand("");
-                      form.resetFields(["model"]);
-                    }}
-                  />
-                </Form.Item>
-                <Form.Item
-                  className="w-full"
-                  label="Modelo"
-                  name="model"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Por favor ingrese el modelo",
-                    },
-                  ]}
-                >
-                  <Select
-                    value={model}
-                    allowClear
-                    disabled={
-                      (disableModels && !car) || (!isEditing && car ? true : false)
-                    }
-                    loading={loading}
-                    showSearch
-                    options={carModels}
-                    style={{ width: "100%" }}
-                    onSearch={(value) => {
-                      if (value) {
-                        setModel(value);
-                        debounceFn(value, brand);
-                      }
-                    }}
-                    onChange={(value) => {
-                      if (value.length) {
-                        setModel(value);
-                      }
-                    }}
-                    onDeselect={() => {
-                      setModel("");
-                      form.resetFields(["model"]);
-                    }}
-                  />
-                </Form.Item>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Form.Item
-                  className="w-full"
-                  label="Año"
-                  name="year"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Por favor ingrese un año",
-                    },
-                  ]}
-                >
-                  <DatePicker
-                    disabled={!isEditing && car ? true : false}
-                    allowClear
-                    placeholder="Fecha"
-                    picker="year"
-                    style={{ width: "100%" }}
-                    format={"YYYY"}
-                    disabledDate={(current) => {
-                      return (
-                        current && current > dayjs().add(1, "y").endOf("day")
-                      );
-                    }}
-                  />
-                </Form.Item>
-                <Form.Item
-                  className="w-full"
-                  label="Color"
-                  name="color"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Por favor ingrese el color",
-                    },
-                  ]}
-                >
-                  <Input
-                    allowClear
-                    disabled={!isEditing && car ? true : false}
-                  />
-                </Form.Item>
-              </div>
-            </div>
-          </div>
-        </Form>
-      );
-    } else {
-      return (
-        <Form
-          form={form}
-          layout="vertical"
-          name="car"
-          labelCol={{
-            span: 30,
-          }}
-          style={{
-            maxWidth: 700,
-          }}
-          initialValues={{
-            remember: true,
-          }}
-          autoComplete="off"
-        >
-          <div className="p-4">
-            <div className="m-auto flex justify-center">
-              <img
-                className="max-w-[200px] transform translate-x-[15px] "
-                src={Logo}
-              />
-              <RegisteredMarkIcon
-                className=" mt-4 transform translate-x-[-15px] "
-                width={"20"}
-                height={"20"}
-                fill="black"
-              />
-            </div>
-            <p className="text text-2xl text-red-700 font-semibold mb-4">{`¡Bienvenido${
-              client ? ` ${client.name}` : ""
-            }!`}</p>
-            <p className="text text-lg font-medium mb-4">
-              Por favor permítanos verificar la informacion de su vehículo
-            </p>
-            <div className="car-fields-container">
-              <Form.Item
-                label="Placa"
-                name="plate"
-                rules={[
-                  {
-                    validator: validateCarPlate,
-                    message: "Por favor ingrese una placa válida",
-                  },
-                  {
-                    required: true,
-                    message: "Por favor ingrese su placa",
-                  },
-                ]}
-              >
-                <Input
-                  allowClear
-                  maxLength={6}
-                  className="uppercase-input"
-                  style={{ textTransform: "uppercase" }}
-                />
-              </Form.Item>
-            </div>
-          </div>
-        </Form>
-      );
+    if (preselectedClientId) {
+      form.setFieldValue("clients", [preselectedClientId]);
+      fetchClients();
     }
-  };
+  }, [preselectedClientId, form]);
 
-  return renderContent();
+  return (
+    <Form
+      form={form}
+      layout="vertical"
+      name="car"
+      disabled={!isEditing}
+      onFieldsChange={() => setIsChanged && setIsChanged(true)}
+      autoComplete="off"
+    >
+      {/* Client association */}
+      <Form.Item label="Cliente(s) Asociado(s)" name="clients">
+        <Select
+          mode="multiple"
+          showSearch
+          filterOption={false}
+          allowClear
+          loading={loadingClients}
+          placeholder="Buscar y asociar cliente(s)..."
+          onSearch={debouncedClientSearch}
+          onFocus={() => !clientOptions.length && fetchClients()}
+          options={clientOptions.map((c) => ({
+            value: c._id,
+            label: `${c.name} ${c.surname || ""} (${c.telephone_number || c.email || ""})`,
+          }))}
+        />
+      </Form.Item>
+
+      <Divider orientation="left" className="!text-xs !text-slate-500 !mt-0">
+        Datos del Vehículo
+      </Divider>
+
+      <Row gutter={[16, 0]}>
+        <Col xs={24} sm={12}>
+          <Form.Item
+            label="Placa"
+            name="plate"
+            rules={[
+              { required: true, message: "La placa es obligatoria" },
+              { validator: validateCarPlate },
+            ]}
+          >
+            <Input placeholder="Ej. ABC123" className="uppercase" maxLength={6} />
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={12}>
+          <Form.Item
+            label={
+              <span className="flex items-center gap-1.5">
+                VIN / Chasis
+                <Popover content="Se encuentra en la cara frontal de la licencia de tránsito.">
+                  <InfoCircleOutlined className="text-slate-400 cursor-pointer" />
+                </Popover>
+              </span>
+            }
+            name="vin"
+          >
+            <Input placeholder="17 caracteres (opcional)" maxLength={17} />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 0]}>
+        <Col xs={24} sm={8}>
+          <Form.Item
+            label="Marca"
+            name="brand"
+            rules={[{ required: true, message: "La marca es obligatoria" }]}
+          >
+            <Select
+              showSearch
+              allowClear
+              placeholder="Seleccionar marca"
+              loading={loading}
+              onSearch={(val) => debounceFn(val, "")}
+              onChange={(val) => {
+                setBrand(val || "");
+                setModel("");
+              }}
+              options={(carBrands || []).map((b) => ({
+                value: b.make || b.value || b,
+                label: b.make || b.label || b,
+              }))}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={8}>
+          <Form.Item
+            label="Modelo"
+            name="model"
+            rules={[{ required: true, message: "El modelo es obligatorio" }]}
+          >
+            <Select
+              showSearch
+              allowClear
+              disabled={disableModels && !car?.model}
+              placeholder="Seleccionar modelo"
+              loading={loading}
+              onSearch={(val) => debounceFn(val, brand)}
+              onChange={(val) => setModel(val || "")}
+              options={(carModels || []).map((m) => ({
+                value: m.model || m.value || m,
+                label: m.model || m.label || m,
+              }))}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={8}>
+          <Form.Item
+            label="Año"
+            name="year"
+            rules={[{ required: true, message: "El año es obligatorio" }]}
+          >
+            <DatePicker picker="year" className="w-full" placeholder="Seleccionar año" />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 0]}>
+        <Col xs={24} sm={12}>
+          <Form.Item label="Color" name="color">
+            <Input placeholder="Ej. Blanco Perla" />
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={12}>
+          <Form.Item label="Versión / Trim" name="trim">
+            <Input placeholder="Ej. VX-L, Sport, Limited" />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      {showFullForm && (
+        <>
+          <Divider orientation="left" className="!text-xs !text-slate-500">
+            Especificaciones Técnicas (Opcional)
+          </Divider>
+          <Row gutter={[16, 0]}>
+            <Col xs={24} sm={8}>
+              <Form.Item label="Carrocería" name="bodyType">
+                <Select
+                  allowClear
+                  placeholder="Tipo"
+                  options={[
+                    { value: "sedan", label: "Sedán" },
+                    { value: "suv", label: "SUV" },
+                    { value: "pickup", label: "Pickup" },
+                    { value: "hatchback", label: "Hatchback" },
+                    { value: "coupe", label: "Coupé" },
+                    { value: "van", label: "Van / Utilitario" },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item label="Código de Pintura" name="paintCode">
+                <Input placeholder="Ej. 070" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item label="Acabado de Pintura" name="paintFinish">
+                <Select
+                  allowClear
+                  placeholder="Acabado"
+                  options={[
+                    { value: "solid", label: "Sólido" },
+                    { value: "metallic", label: "Metálico" },
+                    { value: "pearl", label: "Tricapa / Perlado" },
+                    { value: "matte", label: "Mate" },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={[16, 0]}>
+            <Col xs={24} sm={12}>
+              <Form.Item label="Motor" name="engineType">
+                <Input placeholder="Ej. 2.8L Turbo Diésel" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item label="Transmisión" name="transmission">
+                <Select
+                  allowClear
+                  placeholder="Seleccionar"
+                  options={[
+                    { value: "automatic", label: "Automática" },
+                    { value: "manual", label: "Manual" },
+                    { value: "cvt", label: "CVT" },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item label="Notas de Equipamiento" name="equipmentNotes">
+            <Input.TextArea
+              rows={2}
+              placeholder="Sensores de parqueo, cámara 360, ADAS, etc."
+            />
+          </Form.Item>
+        </>
+      )}
+    </Form>
+  );
 }
+
 export default CarForm;

@@ -29,6 +29,11 @@ import SingleStorageMaterialContainer from "./containers/Operations/Inventory/St
 import SingleConsumptionMaterialContainer from "./containers/Operations/Inventory/Consumption/Single";
 import ProductionContainer from "./containers/Operations/Production";
 import JobOrdersSingleContainer from "./containers/Operations/Production/Jobs/Single";
+import QuotationsDashboard from "./containers/Operations/Quotations";
+import NewQuotation from "./containers/Operations/Quotations/NewQuotation";
+import QuotationDetail from "./containers/Operations/Quotations/QuotationDetail";
+import NewClient from "./containers/Operations/Clients/NewClient";
+import NewCar from "./containers/Operations/Cars/NewCar";
 import OperationSettingsContainer from "./containers/Operations/Settings";
 import InventoryRequestsContainer from "./containers/Operations/Inventory/Requests";
 /* Components*/
@@ -310,6 +315,56 @@ function App() {
                 <ProtectedRoute>
                   <MainLayout defaultLocation={defaultSelectedHeader}>
                     <JobOrdersSingleContainer owner={"autodetailing"} />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            ></Route>
+            <Route
+              path="/operations/quotations"
+              element={
+                <ProtectedRoute>
+                  <MainLayout defaultLocation={defaultSelectedHeader}>
+                    <QuotationsDashboard />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            ></Route>
+            <Route
+              path="/operations/quotations/new"
+              element={
+                <ProtectedRoute>
+                  <MainLayout defaultLocation={defaultSelectedHeader}>
+                    <NewQuotation />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            ></Route>
+            <Route
+              path="/operations/quotations/:quotationId"
+              element={
+                <ProtectedRoute>
+                  <MainLayout defaultLocation={defaultSelectedHeader}>
+                    <QuotationDetail />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            ></Route>
+            <Route
+              path="/operations/clients/new"
+              element={
+                <ProtectedRoute>
+                  <MainLayout defaultLocation={defaultSelectedHeader}>
+                    <NewClient />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            ></Route>
+            <Route
+              path="/operations/cars/new"
+              element={
+                <ProtectedRoute>
+                  <MainLayout defaultLocation={defaultSelectedHeader}>
+                    <NewCar />
                   </MainLayout>
                 </ProtectedRoute>
               }

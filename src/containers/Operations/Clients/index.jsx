@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { getFilterString } from "../../../helpers";
 /* Hooks*/
 import useClient from "../../../hooks/useClient";
 /* Components */
 import TableActions from "../../../components/operations/TableActions";
 import ClientsTable from "../../../components/operations/Clients/ClientsTable";
-import { Tabs } from "antd";
+import { Tabs, Button } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import "./style.css";
 
 function ClientsContainer() {
@@ -84,9 +86,19 @@ function ClientsContainer() {
       ),
     },
   ];
+  const navigate = useNavigate();
   return (
     <div>
-      <h1 className="text-2xl text-red-700 font-semibold mb-5 ">Clientes</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <h1 className="text-2xl text-red-700 font-semibold m-0">Clientes</h1>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => navigate("/operations/clients/new")}
+        >
+          Nuevo Cliente
+        </Button>
+      </div>
       <TableActions
         onSearch={handleSearch}
         type="clients"

@@ -6,7 +6,9 @@ import useCars from "../../../hooks/useCars";
 import CarsTable from "../../../components/operations/Cars/CarsTable";
 import TableActions from "../../../components/operations/TableActions";
 import { useSelector } from "react-redux";
-import { Tabs } from "antd";
+import { Tabs, Button } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import "./style.css";
 
 function CarsContainer() {
@@ -84,9 +86,19 @@ function CarsContainer() {
     );
   };
 
+  const navigate = useNavigate();
   return (
     <div className="cars-container">
-      <h1 className="text-2xl text-red-700 font-semibold mb-5 ">Autos</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <h1 className="text-2xl text-red-700 font-semibold m-0">Autos</h1>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => navigate("/operations/cars/new")}
+        >
+          Nuevo Vehículo
+        </Button>
+      </div>
       <TableActions
         tab={currentTab}
         onSearch={handleSearch}
