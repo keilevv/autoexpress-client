@@ -1,4 +1,11 @@
-import { FaUsers, FaUserCog, FaWhatsapp, FaBox, FaTools } from "react-icons/fa";
+import {
+  FaUsers,
+  FaUserCog,
+  FaWhatsapp,
+  FaBox,
+  FaTools,
+  FaMoneyBillWave,
+} from "react-icons/fa";
 import { FaBuildingUser } from "react-icons/fa6";
 
 import { Menu } from "antd";
@@ -13,6 +20,16 @@ const items = [
         key: "employees",
         label: "Empleados",
         icon: <FaUsers />,
+      },
+      {
+        key: "operations-catalog",
+        label: "Catálogo de Operaciones",
+        icon: <FaTools />,
+      },
+      {
+        key: "labor-rates",
+        label: "Tarifas por Hora",
+        icon: <FaMoneyBillWave />,
       },
       {
         key: "whatsapp-bot",
@@ -68,9 +85,9 @@ const SettingsMenu = ({ onSelectMenuOption, setTitle }) => {
       mode="inline"
       onClick={onClick}
       defaultSelectedKeys={[defaultItem.key]}
-      defaultOpenKeys={["company-settings"]}
+      defaultOpeoperations-catalogKeys={[items[0].key]}
       items={items}
-      className="max-w-[300px] bg-white"
+      className="max-w-[256px] bg-white"
     />
   );
 };

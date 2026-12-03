@@ -51,8 +51,43 @@ const quotationsService = {
       authHeader(token)
     );
   },
-  listLaborRates(token) {
-    return axios.get(`${apiUrl}/quotation-catalog/labor-rates`, authHeader(token));
+  createOperation(token, payload) {
+    return axios.post(
+      `${apiUrl}/quotation-catalog/operations`,
+      payload,
+      authHeader(token)
+    );
+  },
+  listRules(token) {
+    return axios.get(`${apiUrl}/quotation-catalog/rules`, authHeader(token));
+  },
+  createRule(token, payload) {
+    return axios.post(
+      `${apiUrl}/quotation-catalog/rules`,
+      payload,
+      authHeader(token)
+    );
+  },
+  listLaborRates(token, includeInactive = false) {
+    const query = includeInactive ? "?includeInactive=true" : "";
+    return axios.get(
+      `${apiUrl}/quotation-catalog/labor-rates${query}`,
+      authHeader(token)
+    );
+  },
+  createLaborRate(token, payload) {
+    return axios.post(
+      `${apiUrl}/quotation-catalog/labor-rates`,
+      payload,
+      authHeader(token)
+    );
+  },
+  updateLaborRate(token, id, payload) {
+    return axios.put(
+      `${apiUrl}/quotation-catalog/labor-rates/${id}`,
+      payload,
+      authHeader(token)
+    );
   },
 };
 

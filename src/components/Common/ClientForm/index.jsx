@@ -22,7 +22,7 @@ function ClientForm({
   };
 
   const validateCountryId = async (_, value) => {
-    const idRegex = /^[0-9A-Za-z-]{6,15}$/;
+    const idRegex = /^(?:\d{8}|\d{10})$/;
     if (!value || idRegex.test(value.trim())) return Promise.resolve();
     return Promise.reject("Ingresa un documento de identidad válido.");
   };

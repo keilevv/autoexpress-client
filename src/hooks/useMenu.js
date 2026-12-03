@@ -26,6 +26,11 @@ function useMenu() {
       icon: React.createElement(CalendarOutlined),
     },
     {
+      key: "quotations",
+      label: "Cotizaciones",
+      icon: React.createElement(CarOutlined),
+    },
+    {
       key: "inventory",
       label: "Almacén",
       icon: React.createElement(ContainerOutlined),

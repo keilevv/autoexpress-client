@@ -66,36 +66,56 @@ function useCars() {
       });
   }, []);
 
-  function getCarsApi(value = "", brand = "") {
+  async function getCarsApi(value = "", brand = "") {
     setLoading(true);
-    if (brand) {
-      carsService
-        .getCarModelsWithApi(value, brand)
-        .then((response) => {
-          if (response.data.results) {
-            setCarModels(
-              response.data.results.map((item) => {
-                return { value: item.model, label: item.model };
-              })
-            );
+    const token =
+      auth?.accessToken ||
+      auth?.user?.accessToken ||
+      auth?.token ||
+      localStorage.getItem("token");
+    const externalRequest = brand
+      ? carsService.getCarModelsWithApi(value, brand)
+      : carsService.getCarBrandsWithApi(value);
+    const catalogRequest = token
+      ? carsService.getCarCatalog(token, brand)
+      : Promise.resolve({ data: { results: {} } });
+
+    try {
+      const [externalResult, catalogResult] = await Promise.allSettled([
+        externalRequest,
+        catalogRequest,
+      ]);
+      const externalItems =
+        externalResult.status === "fulfilled"
+          ? externalResult.value.data?.results || []
+          : [];
+      const catalog =
+        catalogResult.status === "fulfilled"
+          ? catalogResult.value.data?.results || {}
+          : {};
+      const search = value.trim().toLocaleLowerCase();
+      const remoteValues = externalItems.map((item) =>
+        brand ? item.model : item.make
+      );
+      const storedValues = brand ? catalog.models : catalog.brands;
+      const optionsByName = new Map();
+
+      [...remoteValues, ...(storedValues || [])]
+        .filter((name) => typeof name === "string" && name.trim())
+        .filter((name) => !search || name.toLocaleLowerCase().includes(search))
+        .forEach((name) => {
+          const normalized = name.trim();
+          const key = normalized.toLocaleLowerCase();
+          if (!optionsByName.has(key)) {
+            optionsByName.set(key, { value: normalized, label: normalized });
           }
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
-    } else {
-      carsService
-        .getCarBrandsWithApi(value)
-        .then((response) => {
-          if (response.data.results) {
-            setCarBrands(
-              response.data.results.map((item) => {
-                return { value: item.make, label: item.make };
-              })
-            );
-          }
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
+        });
+
+      const options = [...optionsByName.values()];
+      if (brand) setCarModels(options);
+      else setCarBrands(options);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -117,8 +137,13 @@ function useCars() {
 
   const updateCar = useCallback((carId, payload) => {
     setLoading(true);
+    const token =
+      auth?.accessToken ||
+      auth?.user?.accessToken ||
+      auth?.token ||
+      localStorage.getItem("token");
     return carsService
-      .updateCar(carId, payload)
+      .updateCar(carId, payload, token)
       .then((response) => {
         setCar(response.data.results);
         setLoading(false);

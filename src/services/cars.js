@@ -15,6 +15,12 @@ const carsService = {
       }
     );
   },
+  getCarCatalog(token, brand = "") {
+    const filter = brand ? `?brand=${encodeURIComponent(brand)}` : "";
+    return axios.get(`${apiUrl}/cars/operations/catalog${filter}`, {
+      headers: { Authorization: `${token}` },
+    });
+  },
   getCarBrandsWithApi(brandName) {
     return axios.get(
       `https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/all-vehicles-model/records?${
@@ -42,8 +48,12 @@ const carsService = {
       headers: { Authorization: `${token}` },
     });
   },
-  updateCar(carId, payload) {
-    return axios.put(`${apiUrl}/cars/update/${carId}`, payload);
+  updateCar(carId, payload, token) {
+    return axios.put(
+      `${apiUrl}/cars/update/${carId}`,
+      payload,
+      token ? { headers: { Authorization: `${token}` } } : undefined
+    );
   },
 };
 export default carsService;

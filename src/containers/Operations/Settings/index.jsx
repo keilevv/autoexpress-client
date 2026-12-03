@@ -6,6 +6,8 @@ import BuilderBotSettings from "../../../components/operations/Settings/Builderb
 import UserSettingsContainer from "./User";
 import InventorySettingsContainer from "./Inventory";
 import ServicesSettingsContainer from "./Services";
+import OperationsCatalogSettingsContainer from "../../../components/operations/Settings/OperationsCatalog";
+import LaborRatesSettingsContainer from "./LaborRates";
 
 function OperationSettingsContainer() {
   const [title, setTitle] = useState({
@@ -26,6 +28,10 @@ function OperationSettingsContainer() {
         return <InventorySettingsContainer />;
       case "services":
         return <ServicesSettingsContainer />;
+      case "operations-catalog":
+        return <OperationsCatalogSettingsContainer />;
+      case "labor-rates":
+        return <LaborRatesSettingsContainer />;
     }
   };
 
@@ -41,8 +47,8 @@ function OperationSettingsContainer() {
           onSelectMenuOption={onSelectMenuOption}
         />
 
-        <div className="w-full ">
-          <div className="w-full">
+        <div className="w-full min-w-0 flex-1">
+          <div className="w-full min-w-0">
             <h1 className="text-2xl font-semibold mb-5 text-red-700 flex gap-2 items-center">
               {title.icon}
               {title.label}

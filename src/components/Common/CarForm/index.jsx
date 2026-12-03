@@ -1,7 +1,17 @@
 import { useEffect, useState, useCallback } from "react";
 import _debounce from "lodash/debounce";
 import dayjs from "dayjs";
-import { Form, Input, Popover, DatePicker, Select, Row, Col, Divider } from "antd";
+import {
+  Form,
+  Input,
+  Popover,
+  DatePicker,
+  Select,
+  AutoComplete,
+  Row,
+  Col,
+  Divider,
+} from "antd";
 import { InfoCircleOutlined } from "@ant-design/icons";
 import useCars from "../../../hooks/useCars";
 import { useSelector } from "react-redux";
@@ -18,7 +28,7 @@ function CarForm({
 }) {
   const [brand, setBrand] = useState("");
   const [disableModels, setDisableModels] = useState(true);
-  const { getCarsApi, carBrands, loading, carModels } = useCars();
+  const { getCarsApi, carBrands, carModels } = useCars();
   const [model, setModel] = useState("");
   const [form] = Form.useForm();
   const token = useSelector(
@@ -79,6 +89,7 @@ function CarForm({
 
   useEffect(() => {
     if (car) {
+      const associatedClients = Array.isArray(car.clients) ? car.clients : [];
       form.setFieldsValue({
         plate: car.plate,
         vin: car.vin,
@@ -93,6 +104,21 @@ function CarForm({
         engineType: car.engineType,
         transmission: car.transmission,
         equipmentNotes: car.equipmentNotes,
+        clients: associatedClients.map((client) =>
+          typeof client === "object" ? client._id : client
+        ),
+      });
+      setClientOptions((current) => {
+        const existingIds = new Set(current.map((client) => client._id));
+        return [
+          ...associatedClients.filter(
+            (client) =>
+              typeof client === "object" &&
+              client._id &&
+              !existingIds.has(client._id)
+          ),
+          ...current,
+        ];
       });
     } else {
       form.resetFields();
@@ -175,20 +201,15 @@ function CarForm({
             name="brand"
             rules={[{ required: true, message: "La marca es obligatoria" }]}
           >
-            <Select
-              showSearch
+            <AutoComplete
               allowClear
-              placeholder="Seleccionar marca"
-              loading={loading}
+              placeholder="Seleccionar o escribir marca"
+              options={carBrands}
               onSearch={(val) => debounceFn(val, "")}
               onChange={(val) => {
                 setBrand(val || "");
                 setModel("");
               }}
-              options={(carBrands || []).map((b) => ({
-                value: b.make || b.value || b,
-                label: b.make || b.label || b,
-              }))}
             />
           </Form.Item>
         </Col>
@@ -198,18 +219,13 @@ function CarForm({
             name="model"
             rules={[{ required: true, message: "El modelo es obligatorio" }]}
           >
-            <Select
-              showSearch
+            <AutoComplete
               allowClear
               disabled={disableModels && !car?.model}
-              placeholder="Seleccionar modelo"
-              loading={loading}
+              placeholder="Seleccionar o escribir modelo"
+              options={carModels}
               onSearch={(val) => debounceFn(val, brand)}
               onChange={(val) => setModel(val || "")}
-              options={(carModels || []).map((m) => ({
-                value: m.model || m.value || m,
-                label: m.model || m.label || m,
-              }))}
             />
           </Form.Item>
         </Col>

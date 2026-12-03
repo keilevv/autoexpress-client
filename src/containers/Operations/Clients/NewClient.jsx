@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import _debounce from "lodash/debounce";
 import {
@@ -30,6 +30,9 @@ const { Title, Text } = Typography;
 
 const NewClient = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const returnToQuotation = searchParams.get("returnTo") === "quotation";
   const token = useSelector(
     (state) =>
       state.auth?.accessToken ||
@@ -42,14 +45,11 @@ const NewClient = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Vehicle association state
-  const [vehicleOption, setVehicleOption] = useState(null); // null | "associate" | "new"
+  const [vehicleOption, setVehicleOption] = useState(returnToQuotation ? "new" : null);
   const [cars, setCars] = useState([]);
   const [loadingCars, setLoadingCars] = useState(false);
   const [selectedCarId, setSelectedCarId] = useState(null);
   const [selectedCar, setSelectedCar] = useState(null);
-
-  // Track created client so we can pass them to the new car page
-  const [createdClientId, setCreatedClientId] = useState(null);
 
   const fetchCars = async (search = "") => {
     if (!token) return;
@@ -90,9 +90,24 @@ const NewClient = () => {
 
       message.success("Cliente creado exitosamente");
 
+      if (returnToQuotation) {
+        if (vehicleOption === "new") {
+          navigate(
+            `/operations/cars/new?clientId=${encodeURIComponent(newClientId)}&returnTo=quotation`,
+            { state: location.state }
+          );
+        } else {
+          const params = new URLSearchParams({ clientId: newClientId });
+          if (vehicleOption === "associate" && selectedCarId) {
+            params.set("carId", selectedCarId);
+          }
+          navigate(`/operations/quotations/new?${params.toString()}`, { state: location.state });
+        }
+        return;
+      }
+
       if (vehicleOption === "new") {
         // Navigate to NewCar page with client pre-selected
-        setCreatedClientId(newClientId);
         navigate(`/operations/cars/new?clientId=${newClientId}`);
       } else {
         navigate("/operations/clients");
@@ -104,6 +119,8 @@ const NewClient = () => {
       setSubmitting(false);
     }
   };
+
+  const backPath = returnToQuotation ? "/operations/quotations/new" : "/operations/clients";
 
   return (
     <div className="p-3 sm:p-6 space-y-4 bg-slate-50 min-h-screen">
@@ -124,7 +141,7 @@ const NewClient = () => {
             Registra la información personal y de contacto del cliente
           </Text>
         </div>
-        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate("/operations/clients")}>
+        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(backPath, { state: location.state })}>
           Volver
         </Button>
       </div>
@@ -238,7 +255,7 @@ const NewClient = () => {
         <Divider className="!my-2" />
 
         <Space className="w-full justify-end">
-          <Button onClick={() => navigate("/operations/clients")}>Cancelar</Button>
+          <Button onClick={() => navigate(backPath, { state: location.state })}>Cancelar</Button>
           <Button
             type="primary"
             icon={vehicleOption === "new" ? <CarOutlined /> : <SaveOutlined />}
